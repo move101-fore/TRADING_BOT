@@ -1,0 +1,40 @@
+﻿from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+
+from backend import config
+from backend.api.market import router as market_router, mt5_lock
+from backend.market_data import mt5_connector as mt5c
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # The API does not place orders or require MT5 at startup.
+    yield
+
+    # Release the shared terminal connection cleanly at shutdown.
+    with mt5_lock:
+        mt5c.disconnect()
+
+
+app = FastAPI(
+    title="Forex Trading Workstation",
+    description="Live market data and manual-approval trading platform",
+    version="1.0.0",
+    lifespan=lifespan,
+)
+
+app.include_router(
+    market_router,
+    prefix="/api/market",
+)
+
+
+@app.get("/health")
+def health():
+    return {
+        "status": "ok",
+        "mode": config.EXECUTION_MODE,
+        "primary_timeframe": config.PRIMARY_TIMEFRAME,
+        "trading_enabled": False,
+    }

@@ -443,6 +443,12 @@ def disconnect():
     _connector().disconnect()
 
 
+
+def ensure_connected(require_trading=False):
+    """Verify the shared MT5 session, reconnecting safely if necessary."""
+    return _connector().ensure_connected(require_trading)
+
+
 def get_candles(symbol, timeframe="H1", count=1000):
     return _connector().get_candles(symbol, timeframe, count)
 
